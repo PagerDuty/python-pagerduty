@@ -208,6 +208,34 @@ class RestApiV2ClientTest(ClientTest):
 
     @patch.object(pagerduty.RestApiV2Client, "iter_all")
     @patch.object(pagerduty.RestApiV2Client, "get_total")
+    def test_iter_history_preserves_params(self, get_total, iter_all):
+        client = pagerduty.RestApiV2Client("token")
+        since = datetime.datetime(2026, 1, 1, tzinfo=timezone.utc)
+        until = since + datetime.timedelta(days=1)
+        params = {
+            "statuses": ["triggered"],
+            "since": "2025-12-01T00:00:00+0000",
+        }
+        expected_params = {
+            "statuses": ["triggered"],
+            "since": "2026-01-01T00:00:00+0000",
+            "until": "2026-01-02T00:00:00+0000",
+        }
+        get_total.return_value = 1
+        iter_all.return_value = iter([{"id": "1"}])
+        result = list(
+            client.iter_history("/incidents", since, until, params=params)
+        )
+        self.assertEqual([{"id": "1"}], result)
+        get_total.assert_called_once_with("/incidents", params=expected_params)
+        iter_all.assert_called_once_with("/incidents", params=expected_params)
+        self.assertEqual(
+            {"statuses": ["triggered"], "since": "2025-12-01T00:00:00+0000"},
+            params,
+        )
+
+    @patch.object(pagerduty.RestApiV2Client, "iter_all")
+    @patch.object(pagerduty.RestApiV2Client, "get_total")
     def test_iter_history_recursion_1s(self, get_total, iter_all):
         """
         Test iter_history stop-iteration on hitting the minimum interval length

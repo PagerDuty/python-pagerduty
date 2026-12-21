@@ -904,7 +904,7 @@ class RestApiV2Client(RestApiV2BaseClient):
             iter_kw["params"].update(since_until)
             return self.iter_cursor(url, **iter_kw)
         # Obtain the total number of records for the interval:
-        query_params = kw.get("params", {})
+        query_params = iter_kw.get("params", {})
         query_params.update(since_until)
         total = self.get_total(url, params=query_params)
 
