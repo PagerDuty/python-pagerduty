@@ -867,6 +867,13 @@ class RestApiV2BaseClient(ApiClient):
                 total_count = "?"
             if "more" in body:
                 more = body["more"]
+                if more and not results:
+                    warn(
+                        f"Stopping iter_all on {endpoint} at offset={offset}: "
+                        'received an empty page with "more" set. The set of '
+                        "results may be incomplete."
+                    )
+                    return
             else:
                 warn(
                     f'Response from endpoint GET {path} lacks a "more" '

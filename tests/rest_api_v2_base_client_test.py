@@ -587,6 +587,20 @@ class RestApiV2BaseClientTest(ClientTest):
         self.assertEqual(30, len(items))
 
     @patch.object(pagerduty.RestApiV2Client, "get")
+    def test_iter_all_empty_page_with_more(self, get):
+        client = new_rest_api_v2_client()
+        get.side_effect = [
+            Response(200, page(0, 20, 10)),
+            Response(200, json.dumps({"users": [], "more": True})),
+            AssertionError("Repeated an offset after an empty page"),
+        ]
+
+        with self.assertWarnsRegex(UserWarning, "empty page"):
+            results = list(client.iter_all("/users"))
+        self.assertEqual([item["id"] for item in results], list(range(10)))
+        self.assertEqual(get.call_count, 2)
+
+    @patch.object(pagerduty.RestApiV2Client, "get")
     def test_iter_cursor(self, get):
         client = new_rest_api_v2_client()
         client.log = MagicMock()
